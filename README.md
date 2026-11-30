@@ -8,7 +8,7 @@ Este proyecto utiliza un sistema de automatización e IoT para el control microc
 | :--- | :--- | :--- |
 | Raíz del proyecto | Simulación en Wokwi | `diagram.json` |
 | `configuracionESP32_maqueta/` | Placa física (maqueta) | `configuracionESP32_maqueta/diagram.json` |
-| `interfaz/` | Interfaz gráfica en el PC (Tkinter), Parcial 3 | — |
+| `interfaz/` | Interfaz gráfica en el PC (Flet) y versión anterior en Tkinter | — |
 
 El código (`main.py`, `sensores.py`, `actuadores.py`) es el mismo en las dos carpetas. Lo único que cambia es `config.py`, donde están la red Wi-Fi y los pines de cada versión.
 
@@ -75,9 +75,15 @@ Broker `broker.hivemq.com`. El ESP32 publica su estado en `invernadero/telemetri
 
 `angulo_forzado`, `bombillo` y `silenciar` solo se aplican en modo MANUAL.
 
-## Interfaz gráfica (Parcial 3)
+## Interfaz gráfica
 
-Está en `interfaz/app.py`. Es una ventana hecha con **Tkinter**. Si el ESP32 está enviando datos por MQTT, muestra los datos reales de la maqueta; si no, usa **datos simulados**. Se abre con doble clic en `interfaz/abrir_app.bat` (instala `paho-mqtt` la primera vez) o con:
+Está en `interfaz/` y está hecha con **Flet**. Si el ESP32 está enviando datos por MQTT, muestra los datos reales de la maqueta; si no, usa **datos simulados**.
+
+### Cómo se abre
+
+Doble clic en `interfaz/abrir_app.bat`. Sirve con **Python 3.10 o más nuevo**: el archivo busca el Python instalado y la primera vez crea su propio entorno (`.venv`) con las librerías, así que necesita internet esa vez. La carpeta `.venv` no se sube a GitHub ni se copia a otro computador.
+
+También se puede abrir a mano:
 
 ```bash
 cd interfaz
@@ -85,16 +91,102 @@ pip install -r requirements.txt
 python app.py
 ```
 
-### Qué hace
+### Pestañas
 
-- Muestra la temperatura y la humedad (con una barra de progreso) y las actualiza cada 2 segundos.
-- Muestra el modo, la compuerta, el bombillo y una alarma: verde si la temperatura es normal y roja si pasa el umbral.
-- En modo **AUTO** la compuerta se abre sola cuando hace calor. En modo **MANUAL** se controla con los botones.
-- Permite cambiar el umbral de alarma. Valida que sea un número entre 20 y 45.
-- Guarda en un historial las mediciones y lo que hace el usuario.
-- Cada botón también envía la orden al ESP32 por MQTT, así que la maqueta responde a la interfaz.
+Las capturas se tomaron con datos simulados.
+
+#### Panel
+
+Temperatura, humedad, barras del último minuto, estado de todo el sistema y eventos recientes.
+
+![Pestaña Panel](interfaz/capturas/panel.png)
+
+Cuando la temperatura pasa el umbral, el aviso, el medidor y las barras se ponen en rojo:
+
+![Panel con la alarma activa](interfaz/capturas/alarma.png)
+
+#### Control
+
+Modo Automático o Manual. En Manual se controla la apertura de la compuerta (0 a 100 %), el bombillo y el pitido.
+
+![Pestaña Control](interfaz/capturas/control.png)
+
+#### Gráficas
+
+Temperatura y humedad en el tiempo (1, 5, 30 min o todo), con los umbrales y el mínimo, promedio y máximo.
+
+![Pestaña Gráficas](interfaz/capturas/graficas.png)
+
+#### Configuración
+
+Temperatura umbral de alarma (20 a 45 °C) y del bombillo (10 a 45 °C), restaurar valores y estado de la conexión.
+
+![Pestaña Configuración](interfaz/capturas/configuracion.png)
+
+#### Historial
+
+Tabla de mediciones y de eventos, descargar CSV y borrar. El CSV se abre directo en Excel en español: usa `;` para separar las columnas y coma para los decimales.
+
+![Pestaña Historial](interfaz/capturas/historial.png)
+
+### Paleta de colores
+
+| Color | Código | Uso |
+| :--- | :--- | :--- |
+| Morado oscuro | `#3B1A6E` | Degradado del encabezado |
+| Morado | `#6D3BD1` | Color principal: íconos, botones, temperatura |
+| Lila | `#B79CF0` | Humedad y elementos apagados |
+| Lila claro | `#E9E0FB` | Fondo de los medidores |
+| Fondo | `#F5F1FD` | Fondo de la ventana |
+| Menta | `#1E9E74` | Temperatura normal |
+| Coral | `#D93A60` | Alerta y errores |
+| Ámbar | `#FFB81C` | Bombillo prendido y hoja del encabezado |
 
 ### Cómo está hecho
+
+El código está modularizado: la lógica, la conexión y la parte visual están en archivos separados.
+
+```
+interfaz/
+├── app.py                 ventana y pestañas
+├── invernadero.py         lógica: estado, simulación, historial y CSV
+├── conexion.py            MQTT
+├── estilo.py              colores y piezas visuales
+├── pestanas/
+│   ├── panel.py
+│   ├── control.py
+│   ├── graficas.py
+│   ├── configuracion.py
+│   └── historial.py
+├── capturas/              imágenes de este README
+├── app_tkinter.py         versión del Parcial 3
+├── requirements.txt       librerías
+└── abrir_app.bat          abre la aplicación
+```
+
+| Archivo | Qué tiene |
+| :--- | :--- |
+| `app.py` | Ventana, encabezado, pestañas y la actualización cada 2 s |
+| `invernadero.py` | Clase `Invernadero`: estado, simulación, órdenes, historial y CSV. No tiene nada visual |
+| `conexion.py` | Clase `ConexionMQTT`: recibe datos del ESP32 y le envía órdenes |
+| `estilo.py` | Colores y piezas que se repiten (`tarjeta`, `boton`, `avisar`) |
+| `pestanas/` | Un archivo por pestaña. Cada clase tiene `crear()` (dibuja) y `actualizar()` (pone los datos) |
+
+| Concepto | Dónde está |
+| :--- | :--- |
+| POO | Cada archivo es una clase con una sola tarea. La app crea un `Invernadero` y se lo pasa a las pestañas |
+| Distribución flex | `Row` (fila) y `Column` (columna). `expand` reparte el espacio: `expand=4` ocupa el doble que `expand=2` |
+| Eventos | `on_click` (botones), `on_change` (interruptores, sliders, pestañas) y `on_submit` (Enter en el campo) |
+| Actualización periódica | `repetir()` en `app.py`: actualiza el invernadero, refresca la pestaña abierta y espera con `asyncio.sleep(2)` |
+| Datos simulados | `simular()` en `invernadero.py`: usa `random`. La temperatura sube y baja si la compuerta está abierta |
+| Validación | `aplicar()` en `configuracion.py`: `try/except` para saber si es número y un `if` para el rango |
+| Gráficas | `graficas.py` con `flet-charts` |
+| CSV | `guardar_csv()` en `invernadero.py` con el módulo `csv` |
+| Conexión con el ESP32 | `conexion.py`. Si no llegan datos en 6 s se usan datos simulados |
+
+## Versión en Tkinter (Parcial 3)
+
+La interfaz del Parcial 3 está en `interfaz/app_tkinter.py` y se abre con `python app_tkinter.py`.
 
 | Concepto | Dónde está |
 | :--- | :--- |
