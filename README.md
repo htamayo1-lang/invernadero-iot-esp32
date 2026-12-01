@@ -8,7 +8,7 @@ Este proyecto utiliza un sistema de automatización e IoT para el control microc
 | :--- | :--- | :--- |
 | Raíz del proyecto | Simulación en Wokwi | `diagram.json` |
 | `configuracionESP32_maqueta/` | Placa física (maqueta) | `configuracionESP32_maqueta/diagram.json` |
-| `interfaz/` | Interfaz gráfica en el PC (Flet) y versión anterior en Tkinter | — |
+| `interfaz/` | Interfaz gráfica en el PC (Flet) | — |
 
 El código (`main.py`, `sensores.py`, `actuadores.py`) es el mismo en las dos carpetas. Lo único que cambia es `config.py`, donde están la red Wi-Fi y los pines de cada versión.
 
@@ -159,7 +159,6 @@ interfaz/
 │   ├── configuracion.py
 │   └── historial.py
 ├── capturas/              imágenes de este README
-├── app_tkinter.py         versión del Parcial 3
 ├── requirements.txt       librerías
 └── abrir_app.bat          abre la aplicación
 ```
@@ -183,19 +182,3 @@ interfaz/
 | Gráficas | `graficas.py` con `flet-charts` |
 | CSV | `guardar_csv()` en `invernadero.py` con el módulo `csv` |
 | Conexión con el ESP32 | `conexion.py`. Si no llegan datos en 6 s se usan datos simulados |
-
-## Versión en Tkinter (Parcial 3)
-
-La interfaz del Parcial 3 está en `interfaz/app_tkinter.py` y se abre con `python app_tkinter.py`.
-
-| Concepto | Dónde está |
-| :--- | :--- |
-| POO | Una clase, `AppInvernadero`. Sus atributos guardan el estado (temperatura, modo, umbral...) y cada parte de la ventana se crea en un método `crear_...` |
-| Widgets | `LabelFrame`, `Label`, `Button`, `Entry`, `Combobox`, `Progressbar`, `Listbox` |
-| Gestores de geometría | `pack` para poner los marcos uno debajo del otro y `grid` (filas y columnas) dentro de Controles y Configuración |
-| `command` | Botones: `command=self.mover_compuerta`. La función no recibe nada |
-| `bind` | `<Return>` en el Entry y `<<ComboboxSelected>>` en la lista de modo. La función recibe el `evento` |
-| Actualización periódica | `self.ventana.after(2000, self.actualizar)`: `actualizar()` se vuelve a llamar sola cada 2 s |
-| Datos simulados | `simular_datos()` usa `random`: la temperatura sube poco a poco y baja si la compuerta está abierta |
-| Validación | `aplicar_umbral()`: `try/except` para saber si es número y un `if` para el rango |
-| Conexión con el ESP32 | `conectar_mqtt()` se conecta al broker. `recibir_datos()` guarda lo que publica el ESP32 en `invernadero/telemetria` y `enviar()` manda órdenes a `invernadero/comandos`. Si no llegan datos en 6 s, `actualizar()` usa datos simulados |
